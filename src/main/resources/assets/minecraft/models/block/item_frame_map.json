@@ -1,0 +1,22 @@
+{
+	"format_version": "1.21.11",
+	"credit": "Made with Blockbench",
+	"textures": {
+                "particle": "item/map",
+		"paper": "placeable_maps:block/map_base"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 15.001],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#paper"},
+				"east": {"uv": [0, 0, 0.999, 16], "texture": "#paper"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#paper"},
+				"west": {"uv": [0, 0, 0.999, 16], "texture": "#paper"},
+				"up": {"uv": [0, 0, 0.999, 16], "rotation": 90, "texture": "#paper"},
+				"down": {"uv": [0, 0, 0.999, 16], "rotation": 90, "texture": "#paper"}
+			}
+		}
+	]
+}
