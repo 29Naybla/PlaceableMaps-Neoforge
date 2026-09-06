@@ -1,15 +1,27 @@
 package com.x29naybla.placeable_maps;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import static net.minecraft.world.item.MapItem.getSavedData;
 
 @EventBusSubscriber(modid = PlaceableMaps.MODID)
 public class PlaceableMapsEvents {
@@ -42,6 +54,31 @@ public class PlaceableMapsEvents {
                 player.awardStat(Stats.ITEM_USED.get(Items.FILLED_MAP));
                 if(!player.isCreative()) player.getItemInHand(event.getHand()).shrink(1);
                 serverLevel.addFreshEntity(itemFrame);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void mapLocking(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        Level level = event.getLevel();
+        ItemStack usedItemStack = player.getItemInHand(event.getHand());
+        TagKey<Item> lockingItem = ItemTags.create(ResourceLocation.fromNamespaceAndPath(PlaceableMaps.MODID, "map_locking_items"));
+        if (player.isCrouching() && event.getTarget() instanceof ItemFrame itemFrame) {
+            if (usedItemStack.is(lockingItem)) {
+                ItemStack itemStack = itemFrame.getItem();
+                MapId mapid = itemStack.get(DataComponents.MAP_ID);
+                MapItemSavedData mapitemsaveddata = getSavedData(itemStack, level);
+                if (itemStack.is(Items.FILLED_MAP) && mapid != null) {
+                    assert mapitemsaveddata != null;
+                    if (!mapitemsaveddata.locked) {
+                        MapItem.lockMap(level, itemStack);
+                        itemFrame.setItem(itemStack);
+                        itemFrame.setRotation(itemFrame.getRotation() - 1);
+                        if (!player.isCreative()) usedItemStack.shrink(1);
+                        player.awardStat(Stats.ITEM_USED.get(usedItemStack.getItem()));
+                    }
+                }
             }
         }
     }
