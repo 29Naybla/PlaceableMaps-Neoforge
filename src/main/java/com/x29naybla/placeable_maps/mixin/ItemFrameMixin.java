@@ -1,6 +1,6 @@
 package com.x29naybla.placeable_maps.mixin;
 
-import net.minecraft.core.HolderSet;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -16,6 +16,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +30,7 @@ public abstract class ItemFrameMixin extends HangingEntity {
     public abstract ItemStack getItem();
 
     @Shadow
-    public abstract void kill();
+    public abstract void kill(@NotNull ServerLevel level);
 
     @Shadow
     public abstract boolean hasFramedMap();
@@ -43,23 +45,23 @@ public abstract class ItemFrameMixin extends HangingEntity {
         super(entityType, level);
     }
 
-    @Inject(at= {@At(value = "HEAD")}, method = "hurt", cancellable = true)
-    private void placeableMaps_hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir){
+    @Inject(at= {@At(value = "HEAD")}, method = "hurtServer", cancellable = true)
+    private void placeableMaps_hurt(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir){
         if(this.getItem().is(Items.FILLED_MAP)) {
             if(source.getEntity() instanceof Player player && !player.isCreative()) {
-                this.spawnAtLocation(this.getItem());
+                this.spawnAtLocation((ServerLevel) this.level(), this.getItem());
             }
             this.gameEvent(GameEvent.BLOCK_CHANGE, source.getEntity());
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            this.discard();
+            this.kill(level);
             cir.setReturnValue(true);
         }
     }
 
     @Inject(at={@At(value = "HEAD")}, method = "interact", cancellable = true)
-    private void placeableMaps_interact(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir){
+    private void placeableMaps_interact(Player player, InteractionHand hand, Vec3 location, CallbackInfoReturnable<InteractionResult> cir){
         if(this.getType() == EntityType.ITEM_FRAME && this.hasFramedMap() && player.getItemInHand(hand).is(Items.GLOW_INK_SAC) && !player.isCrouching()){
-            GlowItemFrame glowItemFrame = new GlowItemFrame(this.level(), this.pos, this.direction);
+            GlowItemFrame glowItemFrame = new GlowItemFrame(this.level(), this.pos, this.getDirection());
             glowItemFrame.setItem(this.getItem());
             glowItemFrame.setRotation(this.getRotation());
             this.level().addFreshEntity(glowItemFrame);

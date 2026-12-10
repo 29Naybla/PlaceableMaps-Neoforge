@@ -2,7 +2,7 @@ package com.x29naybla.placeable_maps;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -63,7 +62,7 @@ public class PlaceableMapsEvents {
         Player player = event.getEntity();
         Level level = event.getLevel();
         ItemStack usedItemStack = player.getItemInHand(event.getHand());
-        TagKey<Item> lockingItem = ItemTags.create(ResourceLocation.fromNamespaceAndPath(PlaceableMaps.MODID, "map_locking_items"));
+        TagKey<Item> lockingItem = ItemTags.create(Identifier.fromNamespaceAndPath(PlaceableMaps.MODID, "map_locking_items"));
         if (player.isCrouching() && event.getTarget() instanceof ItemFrame itemFrame) {
             if (usedItemStack.is(lockingItem)) {
                 ItemStack itemStack = itemFrame.getItem();
@@ -72,7 +71,7 @@ public class PlaceableMapsEvents {
                 if (itemStack.is(Items.FILLED_MAP) && mapid != null) {
                     assert mapitemsaveddata != null;
                     if (!mapitemsaveddata.locked) {
-                        MapItem.lockMap(level, itemStack);
+                        lockMap(level, itemStack);
                         itemFrame.setItem(itemStack);
                         itemFrame.setRotation(itemFrame.getRotation() - 1);
                         if (!player.isCreative()) usedItemStack.shrink(1);
@@ -86,10 +85,24 @@ public class PlaceableMapsEvents {
     @SubscribeEvent
     public static void mapBreaking(EntityTickEvent.Pre event){
         if(event.getEntity() instanceof ItemFrame itemFrame && itemFrame.hasFramedMap()){
-            if(!itemFrame.survives()){
-                itemFrame.playSound(itemFrame.getRemoveItemSound(), 1.0F, 1.0F);
-                itemFrame.spawnAtLocation(itemFrame.getItem());
-                itemFrame.kill();
+            if (itemFrame.level() instanceof ServerLevel serverLevel) {
+                if (!itemFrame.survives()){
+                    itemFrame.playSound(itemFrame.getRemoveItemSound(), 1.0F, 1.0F);
+                    itemFrame.spawnAtLocation(serverLevel, itemFrame.getItem());
+                    itemFrame.kill(serverLevel);
+                }
+            }
+        }
+    }
+
+    private static void lockMap(Level level, ItemStack map) {
+        if (level instanceof ServerLevel serverLevel) {
+            MapItemSavedData mapData = getSavedData(map, level);
+            if (mapData != null) {
+                MapId id = serverLevel.getFreeMapId();
+                MapItemSavedData newData = mapData.locked();
+                serverLevel.setMapData(id, newData);
+                map.set(DataComponents.MAP_ID, id);
             }
         }
     }
