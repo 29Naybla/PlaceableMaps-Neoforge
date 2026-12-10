@@ -8,7 +8,7 @@ tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-version = mod_version
+version = 'mc26.1.2-'+mod_version
 group = mod_group_id
 
 sourceSets.main.resources {
