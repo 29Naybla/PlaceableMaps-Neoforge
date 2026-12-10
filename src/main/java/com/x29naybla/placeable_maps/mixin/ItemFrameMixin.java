@@ -1,6 +1,5 @@
 package com.x29naybla.placeable_maps.mixin;
 
-import net.minecraft.core.HolderSet;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -51,7 +50,7 @@ public abstract class ItemFrameMixin extends HangingEntity {
             }
             this.gameEvent(GameEvent.BLOCK_CHANGE, source.getEntity());
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
-            this.discard();
+            this.kill();
             cir.setReturnValue(true);
         }
     }
